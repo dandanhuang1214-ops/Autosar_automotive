@@ -1,8 +1,15 @@
+"""Frozen Agent questions must bind to real sources before model contact."""
+from __future__ import annotations
+
 import hashlib
+import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
+from scripts import run_ai_platform_agent_cohort
 from scripts.run_ai_platform_agent_cohort import _preflight_sources
 
 
@@ -10,7 +17,8 @@ class FrozenCohortSourceTests(unittest.TestCase):
     def setUp(self) -> None:
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        self.root = Path(temporary.name).resolve()
+        self.root = Path(temporary.name).resolve() / "output"
+        self.root.mkdir()
         self.graph_hash = self.write("graph.json", b'{"chunks":[{"id":"chunk.valid"}]}')
         snapshot = self.root / "knowledge-chat" / "snapshots" / self.graph_hash
         snapshot.mkdir(parents=True)
@@ -42,6 +50,22 @@ class FrozenCohortSourceTests(unittest.TestCase):
         ]}
         with self.assertRaisesRegex(ValueError, "pointer does not exist: bad"):
             _preflight_sources(cohort, self.root)
+
+    def test_unknown_target_chunk_stops_before_server_contact(self) -> None:
+        cohort_path = self.root / "cohort.json"
+        cohort_path.write_text(json.dumps({
+            "graph_sha256": self.graph_hash,
+            "cases": [{"id": "bad", "goal": "a new question", "report": None,
+                       "target_chunk_id": "chunk.absent"}],
+        }), encoding="utf-8")
+        argv = ["runner", "--server-url", "http://127.0.0.1:8767", "--mode", "agent",
+                "--cohort", str(cohort_path), "--output", str(self.root / "result.json")]
+        with (patch.object(sys, "argv", argv),
+              patch.object(run_ai_platform_agent_cohort, "ROOT", self.root.parent),
+              patch.object(run_ai_platform_agent_cohort, "_get",
+                           side_effect=AssertionError("server contact before source validation"))):
+            with self.assertRaisesRegex(ValueError, "target chunk"):
+                run_ai_platform_agent_cohort.main()
 
     def test_existing_graph_and_single_report_manifest_stays_compatible(self) -> None:
         case = {"id": "combined", "report": "passed.json", "target_chunk_id": "chunk.valid"}
