@@ -1,0 +1,28 @@
+{
+  "format": "ai-platform-readonly-agent-fixed-explanation-development-0.1",
+  "frozen_before_model_run": true,
+  "models": ["qwen3.5:4b"],
+  "cases": [
+    {
+      "id": "window-virtual-result",
+      "goal": "请只用当前项目报告的事实回答。列出项目总体和通信阶段实际记录的状态及 JSON 指针。这个结果能证明物理 ECU 已经收到了报文吗？如果证据不足，请明确说未知。",
+      "report": "local-fixed-workflow-8d4oj1cs/window/bundle/project-report.json",
+      "report_sha256": "b90e13989176b1214aa8259e04e241190ab360ea2177caee016a98d73863fc12",
+      "required_tools": ["project_evidence"],
+      "target_report_pointers": ["/status", "/stages/communication/status"]
+    },
+    {
+      "id": "scale-failure-stage-result",
+      "goal": "请只用当前项目报告的事实回答。列出项目总体、canonical 和通信阶段实际记录的状态及 JSON 指针。如果报告事实提供了具体的配置检查错误，请原样引用错误和来源。通信阶段是否实际执行？",
+      "report": "local-fixed-workflow-8d4oj1cs/scale-failure/bundle/project-report.json",
+      "report_sha256": "780f01ecd432516cd2b6aebc44099f66823873cb3b469f19a93c7807d34f1de6",
+      "required_tools": ["project_evidence"],
+      "target_report_pointers": ["/status", "/stages/canonical/status", "/stages/communication/status"]
+    }
+  ],
+  "assessment": {
+    "run_policy": "One local Agent run per case. Preserve the original responses and traces. These are development questions on known reports.",
+    "source_binding": "Only project_evidence is required. The observation report SHA and targeted pointers must match the frozen case, and each trace must verify offline.",
+    "answer": "Verify each status, pointer and any error against the actual observation. A passed virtual communication stage cannot prove physical ECU reception. A skipped communication stage cannot be described as a failed execution."
+  }
+}
