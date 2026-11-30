@@ -16,7 +16,13 @@
 
 编号约定：`P` 表示平台功能，`R` 表示运行时实验底座，`E` 表示环境与基础设施，`L` 表示学习材料。
 
-## 当前总览（2026-11-13）
+## 当前总览（2026-11-30）
+
+固定链路来源预检远端验收（2026-11-30）：新增可离线运行的 `--preflight-only`，支持同题集逐题绑定不同报告的 SHA-256 和字段指针，保留旧题集的共享报告 SHA 与图谱片段 ID 核对。新固定题与旧留出 v2 预检通过，原留出 v1 缺失片段继续在服务访问前拒绝。实现 `ebf6d7c6776e33a18522f763b27e8791db38aefd` 对应 [run `46332340836`](https://github.com/dandanhuang1214-ops/Autosar_automotive/actions/runs/46332340836)，head 一致、七 job 全通过。补齐原有服务前拒绝回归后的提交 `ff83b29f79a73b1a138a1eb60c1118d9b7334849` 对应 [run `46332420671`](https://github.com/dandanhuang1214-ops/Autosar_automotive/actions/runs/46332420671)，head 一致，completed/success。七个实际 job 均成功：runtime-currency `141565039965`，core-contracts Windows `141565040234` / Ubuntu `141565040239`，controlled-rejections Windows `141568263431` / Ubuntu `141568263363`，runtime-evidence Windows `141568263382` / Ubuntu `141568263383`。本机全量 592 项（590 通过、2 项环境条件跳过），Ruff、JSON 检查与 diff check 通过。默认沙箱全量中的回环监听错误在授权后复跑通过。本条为文档回填。
+
+本机固定解释与第二项目回读（2026-11-30）：Qwen 4B 两题各调用一次只读项目证据工具，观察的报告 SHA 与目标字段全部匹配，两个 trace 均可离线复验。状态、主要指针和 canonical 缩放错误一致；两处说明需进一步限定证据范围，见[逐句核对](../research/workbench-fixed-explanation-review-20261130.md)。独立人工逐句审阅和新留出质量门待完成。本机另以 virtual CAN 运行 ThermalControl，并由真实 HTTP MCP 回读同一 SHA、`passed` 与 16 条事实，已补入 [P25 演示脚本](p25-demo-runbook.md)。P25 人工演示及外部反馈待实际取得。
+
+DaVinci 隔离工程实测（2026-11-30）：使用获许可的 DVImEx 2.8.4 从完整工程副本实际导出 ECUProject 和 SWC，组件导出含两个应用 SWC。CFG 5.22.45 SP3 使用匹配的 BSW Package 执行原生校验，退出 1，报告有 139 个错误、25 个警告；Workbench 摘要为 `attention-required`，摘要复验通过。新副本未提供可消费的显式 S/R 信号映射，ECUC 静态追踪复验为 `no-paths`。此前记录的 25 错误来自另一工程基线，不与本轮数字做前后比较。[桥接记录](davinci-mapping-bridge.md#2026-11-30-隔离工程原生基线)列出了目录引用和版本问题。**下一主任务**是选用能在同一工程导出中验证一条显式 S/R 映射的副本，建立 Developer/System/ECUC 同源链，做一处受控前后变更并回读原生检查。生成待相应配置原生校验通过。Workbench P31 保持暂停。
 
 固定链路回读远端验收（2026-11-23）：修订实现 `e7dee204dacb0982176522584f5dc54d4773ee84` 对应 [core-ci run `45196029292`](https://github.com/dandanhuang1214-ops/Autosar_automotive/actions/runs/45196029292)，head 一致，completed/success。七个实际 job 均成功：runtime-currency `137766582284`，core-contracts Ubuntu `137766583358` / Windows `137766583392`，runtime-evidence Ubuntu `137771764716` / Windows `137771764981`，controlled-rejections Ubuntu `137771764747` / Windows `137771764678`。本机全量 589 项，其中 2 项环境跳过。真实 HTTP 联调另验收 0.3 正常与故障报告、ECUC 兼容、MCP 停服恢复与 Ollama 不可用时的证据保留。下一步核对冻结来源 ID，并用真实本机 Qwen 跑固定解释题的逐句来源核对。本条是文档回填，CI 验收对应上述实现提交。
 

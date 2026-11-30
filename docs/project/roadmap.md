@@ -50,7 +50,7 @@ P15–P18 的历史跨平台冻结保持有效；P18 独立复验补强/P19 已�
 
 P22 商业工具许可或公开导出不可用时，完成公开 ARXML 导入和离线语义比较，商业往返保留 blocked，并推进 P23；不伪造导入成功，也不让许可等待阻断整个半年计划。P23 的 SocketCAN 环境不可用时完成离线/virtual 自动回归，现场门仍待验收。P24 只有确定性基线与真实解释缺口明确后才接可选模型，模型不拥有工程判定权。
 
-## 当前执行：AI 平台 Agent 主线（Workbench P31 本轮不做，P25 人工验收待完成）
+## 当前执行：Workbench 固定工程链路（P31 暂停，P25 人工验收待完成）
 
 ### 近期计划：Workbench 本机固定链路（2026-11-23）
 
@@ -62,7 +62,9 @@ P22 商业工具许可或公开导出不可用时，完成公开 ARXML 导入和
 4. 把复跑证据补进 P25 演示材料，再按相同方法覆盖第二个公开项目。
 5. 用户已取得 DaVinci Developer Classic 与 Configurator Classic（CFG）许可。固定链路基线跑通后，在工程副本上用 Developer 导出 SWC 和显式信号映射，用匹配的 BSW Package 在 CFG 执行原生校验并保存结果。Workbench 复用[跨工具映射和语义比较](davinci-mapping-bridge.md)，核对 SWC 端口、SystemSignal 与 ECUC 通信链，记录受影响的验收项。先核对本机工具版本、许可可用性和项目所需命令，再跑一处受控的前后变更。生成安排在对应配置的原生校验通过后，记录生成日志和产物，运行证据另行实测。
 
-**公开样例的只读回读门已通过。** 车窗和 scale-failure 的 `project-acceptance-0.3` 报告已在本机通过实际 HTTP MCP 回读，报告 SHA 和原有项目状态一致，ECUC 0.6 也复验通过。网页对 MCP 停服明确报错，重启后恢复同一报告的事实。实现 `e7dee20` 的 [core-ci run `45196029292`](https://github.com/dandanhuang1214-ops/Autosar_automotive/actions/runs/45196029292) 七 job 成功。下一步校验冻结来源 ID，使用真实本机 Qwen 完成固定解释题的逐句来源核对，再推进 DaVinci 工程副本的原生校验基线。P31 保持暂停，P25 人工演示与外部反馈继续待办。
+**公开样例的只读回读门已通过。** 车窗、scale-failure、ThermalControl 的 `project-acceptance-0.3` 报告已在本机通过实际 HTTP MCP 回读，报告 SHA 和记录的项目状态一致，ECUC 0.6 也复验通过。网页在 MCP 停服时报告错误，重启后恢复同一报告的事实。回读实现 `e7dee20` 的 [run `45196029292`](https://github.com/dandanhuang1214-ops/Autosar_automotive/actions/runs/45196029292) 与来源预检最终提交 `ff83b29` 的 [run `46332420671`](https://github.com/dandanhuang1214-ops/Autosar_automotive/actions/runs/46332420671) 均为七 job 成功。真实本机 Qwen 的[两道固定开发题](../research/workbench-fixed-explanation-review-20261130.md)已完成逐句来源核对，保留说明范围问题，独立人工审阅与新留出质量门待完成。
+
+**下一主任务是 DaVinci 同源跨层变更验收。** 2026-11-30 已在隔离副本实测 Developer 导出和 CFG 原生校验，Workbench 复验了本轮 CFG 失败报告。该副本没有桥接器支持的显式 S/R 映射，ECUC 追踪为 `no-paths`。选取具备一条显式 S/R 路径的副本，先建立 Developer → SystemSignal → ECUC 的基线，再完成一处受控映射变更并记录原生校验差异和 Workbench 验收项。P31 保持暂停，P25 人工演示与外部反馈继续待办。[隔离基线](davinci-mapping-bridge.md#2026-11-30-隔离工程原生基线)
 
 2026-11-23 本机 Claude Code 模型路由支持：VS Code 扩展使用的 Haiku→Qwen、Sonnet→DeepSeek、Opus→Ministral 已按用户指定配置并重启代理；16K context 后 Qwen 在扩展自带客户端的新短会话完成真实只读目录工具调用，并以受限 Bash 命令访问已知官方网址取得 HTTP 200。Opus→Ministral 工具调用已通，但一题误读工具结果；Qwen 内置网页搜索/抓取仍没有可核对结果，不能标搜索验收。细节见[本机核查](../research/claude-code-local-routing-20261123.md)。此项不改变当前 AI 平台 Agent 的来源 ID、本地动作可靠性、新留出及逐句审阅主门，也不改变 Workbench P31、P25 状态。
 

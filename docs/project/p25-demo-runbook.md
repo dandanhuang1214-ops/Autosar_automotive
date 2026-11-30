@@ -13,6 +13,8 @@
 | 7:00–9:00 | 展示审查引用，迁移后复验；解释 failed 报告仍可验证完整性 | reviews、impact-review、replay 及 commands 的 replay 步骤 |
 | 9:00–10:00 | 说明不支持的范围，以及下一次真实使用反馈要验证什么 | [能力证据表](p25-capability-evidence.md)、P25 剩余验收门 |
 
+在已有报告上也可以独立演示 Workbench 的只读回读。2026-11-30 从 `examples/thermal_control/project.json` 运行的 ThermalControl 在 virtual CAN 中通过，随后用本机 HTTP MCP 复验同一包，返回 `passed` 和 16 条事实。报告 SHA-256 为 `8a46648962b19615ef20d0461f9a7c5b543212b98a54320ef3495b19232063cd`，本机操作结果位于 `output/workbench-fixed-thermal-20261130/`。车窗和既有 scale-failure 报告回读与停服恢复记录见[进度账本](progress-log.md)。现场可展示同一个 JSON 指针如何从项目报告进入 MCP 事实。模型解释是可选步骤，相关来源边界见[固定解释题核对](../research/workbench-fixed-explanation-review-20261130.md)。
+
 ## 人工演示记录模板
 
 - 日期、操作者、OS/Python、实现提交和 CI run：待实际填写。

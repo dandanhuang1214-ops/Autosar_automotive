@@ -91,3 +91,16 @@ PYTHONPATH=src:. .venv/bin/python scripts/run_cross_tool_semantic_snapshot_scena
 本地能力复核：Developer 导出的两条显式映射均解析；现有 ECUC 通信 trace 形成 73 条范围内路径且离线复验通过；现有工程审查离线复验通过，但审查状态为 `attention-required`。CFG 原生 XML 摘要则明确为 25 errors、59 warnings、生成阶段 `ERROR`（6 个 generator failed）。这些是不同层次的结论：引用闭合只覆盖输入文件内的结构，原生配置错误仍要在 CFG 中处理；CAN 总线收发和物理 ECU 尚无本工程实测。
 
 七周实操计划与平台的接点：先用 Developer 导出验证现有 Rx/Tx data mapping；随后在 CFG 配置 COM/PduR/CanIf 时使用既有 ECUC 审查和通信 trace；Week 6 的候选建议只能引用本审计的已解析映射，Week 7 的写回仍需在隔离工程执行并由 CFG 重新校验。当前基础设施不把学习练习完成情况当成配置链已验收。计划标称每周 18 小时，若连续两周执行则为 36 小时，超过路线图原每两周总计 20–30 小时预算；应在实际排期中明确新预算或减少并行平台工作。计划中的测试 DBC 是经典 CAN 8 字节帧，CAN FD 仍需另备样本与配置证据。
+
+## 2026-11-30 隔离工程原生基线
+
+复制现有 TC397 工程到本机忽略目录 `output/workbench-davinci-probe-20261130/`，保持 DPA 与 Developer 工作区的相对目录，只在副本中将 BSW Package 引用解析到现有安装。Developer 2.12.13 返回 `No valid license found`，改用现有获许可的 2.8.4。单独复制 DCF 无法找到相对 DPA，改以完整 DPA 副本为输入后，`ECUProject` 和 `ComponentType` 导出均退出 0，导出前后 DCF SHA 一致，组件产物含两个应用 SWC。
+
+| 检查 | 实际结果 |
+|---|---|
+| CFG 5.22.45 SP3 `--validate` | 退出 1；0 fatal、139 errors、25 warnings；原生 XML 记录状态 `ERROR`，Workbench 摘要 `attention-required`。本轮未使用 `--generate`。 |
+| Workbench CFG 摘要复验 | `passed`；源 XML SHA-256 `2a5f224da6be34b01c466c02ec8ff86462cc22d0213fb3cea5f29b7b6a58c24a`。 |
+| Developer 显式信号映射审计 | `attention-required`；导出物及接口文件中无桥接器支持的显式 S/R 信号映射。 |
+| ECUC 通信追踪 | 27 份源文件，离线复验 `passed`；通信状态 `no-paths`。 |
+
+命令、原生 XML、ARXML 与原始日志均保存在上述忽略目录。这个工程副本与前述 25 错误工程属于不同输入。下一步用具备显式 S/R 映射的同源工程副本建立闭合链，再做受控前后对照。
