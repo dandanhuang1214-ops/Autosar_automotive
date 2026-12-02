@@ -1,6 +1,6 @@
 # Automotive Workbench 长期升级路线 v3
 
-更新：2026-10-22。本文是当前升级顺序；[进度账本](progress-log.md)是实际状态源。[v2 历史路线](roadmap-v2-history.md)仅保留决策背景，不再作为下一步指令。
+更新：2026-12-02。本文是当前升级顺序；[进度账本](progress-log.md)是实际状态源。[v2 历史路线](roadmap-v2-history.md)仅保留决策背景，不再作为下一步指令。
 
 ## 长期产品目标
 
@@ -64,7 +64,7 @@ P22 商业工具许可或公开导出不可用时，完成公开 ARXML 导入和
 
 **公开样例的只读回读门已通过。** 车窗、scale-failure、ThermalControl 的 `project-acceptance-0.3` 报告已在本机通过实际 HTTP MCP 回读，报告 SHA 和记录的项目状态一致，ECUC 0.6 也复验通过。网页在 MCP 停服时报告错误，重启后恢复同一报告的事实。回读实现 `e7dee20` 的 [run `45196029292`](https://github.com/dandanhuang1214-ops/Autosar_automotive/actions/runs/45196029292) 与来源预检最终提交 `ff83b29` 的 [run `46332420671`](https://github.com/dandanhuang1214-ops/Autosar_automotive/actions/runs/46332420671) 均为七 job 成功。真实本机 Qwen 的[两道固定开发题](../research/workbench-fixed-explanation-review-20261130.md)已完成逐句来源核对，保留说明范围问题，独立人工审阅与新留出质量门待完成。
 
-**下一主任务是 DaVinci 同源跨层变更验收。** 2026-11-30 已在隔离副本实测 Developer 导出和 CFG 原生校验，Workbench 复验了本轮 CFG 失败报告。该副本没有桥接器支持的显式 S/R 映射，ECUC 追踪为 `no-paths`。选取具备一条显式 S/R 路径的副本，先建立 Developer → SystemSignal → ECUC 的基线，再完成一处受控映射变更并记录原生校验差异和 Workbench 验收项。P31 保持暂停，P25 人工演示与外部反馈继续待办。[隔离基线](davinci-mapping-bridge.md#2026-11-30-隔离工程原生基线)
+**DaVinci 同源跨层变更已在本机验证。** 2026-12-02 对隔离工程做单条 Rx 映射移除，实际 Developer 导出显示路径移除，CFG 原生 XML 给出对应 COM/RTE 诊断变化，Workbench 严格语义快照将 `COMMUNICATION` 标记为需重跑。两侧 CFG 均有 25 个错误。**下一主任务是取得匹配 BSW Package 下零 fatal、零 error 的最小 CFG 原生基线**，先核对同包参照工程与现有错误，再修正隔离副本并重跑。通过后执行显式生成并归档日志和产物。P31 保持暂停，P25 人工演示与外部反馈继续待办。[同源变更实测](davinci-mapping-bridge.md#2026-12-02-同源-rx-映射变更)
 
 2026-11-23 本机 Claude Code 模型路由支持：VS Code 扩展使用的 Haiku→Qwen、Sonnet→DeepSeek、Opus→Ministral 已按用户指定配置并重启代理；16K context 后 Qwen 在扩展自带客户端的新短会话完成真实只读目录工具调用，并以受限 Bash 命令访问已知官方网址取得 HTTP 200。Opus→Ministral 工具调用已通，但一题误读工具结果；Qwen 内置网页搜索/抓取仍没有可核对结果，不能标搜索验收。细节见[本机核查](../research/claude-code-local-routing-20261123.md)。此项不改变当前 AI 平台 Agent 的来源 ID、本地动作可靠性、新留出及逐句审阅主门，也不改变 Workbench P31、P25 状态。
 

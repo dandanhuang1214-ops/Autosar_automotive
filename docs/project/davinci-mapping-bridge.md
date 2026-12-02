@@ -104,3 +104,18 @@ PYTHONPATH=src:. .venv/bin/python scripts/run_cross_tool_semantic_snapshot_scena
 | ECUC 通信追踪 | 27 份源文件，离线复验 `passed`；通信状态 `no-paths`。 |
 
 命令、原生 XML、ARXML 与原始日志均保存在上述忽略目录。这个工程副本与前述 25 错误工程属于不同输入。下一步用具备显式 S/R 映射的同源工程副本建立闭合链，再做受控前后对照。
+
+## 2026-12-02 同源 Rx 映射变更
+
+从已有显式 S/R 映射的隔离工程复制基线和候选。工具运行前，两个副本的 73 份文件中只有候选的 Developer ECUProject ARXML 不同，该文件移除一条 Rx 映射。两次 DVImEx 2.8.4 `ECUProject` 导出均退出 0。Workbench 对实际导出物的审计从 2/2 变为 1/1，Tx 链保留。对比按完整端口和数据元素身份检出一处 `removed`，基线可沿 SystemSignal、I-Signal/PDU、ComSignal、ComIPdu、PduR 到 CanIf。
+
+| 证据 | 实测结果 |
+|---|---|
+| CFG 5.18.37 SP1，匹配的 BSW Package | 两侧 `--validate` 均退出 1。基线和候选都是 0 fatal、25 errors、59 warnings，改进项从 641 增至 642。原生 XML 的生成状态均为 `ERROR`。 |
+| CFG 原生 XML 逐条差异 | 同一 Rx ComSignal 的 `COM02325` 由警告变为改进项；对应数据元素新增未映射警告 `RTE53002`。两条变化在警告总数中相抵。 |
+| Workbench 严格语义快照 | 两侧分别核对 16 个 ECUC 输入哈希，项目静态通信报告 `passed`。以被移除的 Rx 路径显式绑定 `COMMUNICATION` 后，影响报告记录此前 `passed` 和 `rerun_required=true`。该结果要求复查这条 SWC 映射，项目静态检查的通过范围仅为 ECUC 通信结构。 |
+| 离线复验 | 两侧 CFG 摘要、两侧追踪、差异报告、ECUC 项目包和验收影响均 `passed`，相关公开回归 15 项通过。 |
+
+本机证据在 `output/workbench-davinci-mapping-20261202/`。`receipt.json` 固定关键产物哈希，`cfg-diff.json` 保存原生变更条目，`acceptance-impact.json` 保存验收绑定。原生工具在副本内写入用户状态与 RTE 缓存；复核确认既有 DPA 和 Config 文件符合运行前哈希，原隔离工程也保持原哈希。本轮执行了 `--validate`，显式生成与 CAN 运行均待验收。
+
+同源映射变更证据已在本机取得。下一门是取得匹配 BSW Package 下零 fatal、零 error 的最小原生基线。当前 25 个错误包含 MCU/OS 必填配置、CAN 时钟与位时序、EcuM 引用及 RTE runnable-to-task 映射。先核对已知可通过的同包参照工程和目标配置，再对隔离副本修正并重跑原生校验。原生校验通过后执行显式生成并归档日志及产物。
