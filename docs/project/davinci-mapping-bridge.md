@@ -118,4 +118,6 @@ PYTHONPATH=src:. .venv/bin/python scripts/run_cross_tool_semantic_snapshot_scena
 
 本机证据在 `output/workbench-davinci-mapping-20261202/`。`receipt.json` 固定关键产物哈希，`cfg-diff.json` 保存原生变更条目，`acceptance-impact.json` 保存验收绑定。原生工具在副本内写入用户状态与 RTE 缓存；复核确认既有 DPA 和 Config 文件符合运行前哈希，原隔离工程也保持原哈希。本轮执行了 `--validate`，显式生成与 CAN 运行均待验收。
 
-同源映射变更证据已在本机取得。下一门是取得匹配 BSW Package 下零 fatal、零 error 的最小原生基线。当前 25 个错误包含 MCU/OS 必填配置、CAN 时钟与位时序、EcuM 引用及 RTE runnable-to-task 映射。先核对已知可通过的同包参照工程和目标配置，再对隔离副本修正并重跑原生校验。原生校验通过后执行显式生成并归档日志及产物。
+另外试跑了同一 BSW Package、同一 MCU 的厂商参考工程。副本只调整了 DPA 的 SIP 路径，参考工程选用的编译器与目标工程不同。CFG 退出 1，原生 XML 报告 0 fatal、507 errors、88 warnings，其中 474 项为 `RTE01008`；Workbench 摘要复验通过。参考工程未达到零错误门，结果保存在 `reference-cfg.xml` 和 `reference-cfg-summary.json`。
+
+下一门是取得匹配 BSW Package 下零 fatal、零 error 的最小原生基线。以映射基线的 25 个错误为起点，先核对 MCU/OS 必填配置与 CAN 时钟、位时序的目标依据，再处理 EcuM 引用和 RTE runnable-to-task 映射并分批重跑。原生校验通过后执行显式生成并归档日志及产物。
