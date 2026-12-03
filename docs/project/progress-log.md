@@ -16,9 +16,13 @@
 
 编号约定：`P` 表示平台功能，`R` 表示运行时实验底座，`E` 表示环境与基础设施，`L` 表示学习材料。
 
-## 当前总览（2026-12-02）
+## 当前总览（2026-12-03）
 
-DaVinci 同源映射变更（2026-12-02，本机验收）：以具备两条显式 S/R 映射的工程为基线，在候选副本只移除一条 Rx 映射。DVImEx 2.8.4 两侧导出退出 0，Workbench 识别一条路径移除，保留 Tx 路径。CFG 5.18.37 SP1 两侧 `--validate` 退出 1，均有 25 个错误、59 个警告。原生 XML 逐条核对确认目标 `COM02325` 警告转为改进项，同一数据元素新增 `RTE53002` 警告。两侧各 16 个 ECUC 来源文件匹配相应项目快照。项目静态通信通过，严格验收影响报告将 `COMMUNICATION` 标记为需重跑。原生摘要、追踪、差异、项目包与影响报告均离线复验通过，15 项相关回归通过。本轮复用既有实现，证据记录提交无新实现 CI。同包、同 MCU 的厂商参考工程试跑退出 1（507 个错误，其中 474 项为 `RTE01008`），原生摘要复验通过。**下一主任务**是从目标工程的 MCU/OS 与 CAN 基础配置着手，取得零 fatal、零 error 的 CFG 原生基线，然后执行显式生成。P31 暂停，P25 人工演示和外部反馈待办。[详细证据](davinci-mapping-bridge.md#2026-12-02-同源-rx-映射变更)
+DaVinci 原生校验与生成（2026-12-03）：同包同 MCU 的 IAR 参考工程在英文路径隔离副本上使用 CFG 5.18.37 SP1 执行 `--validate` 和 `--generate`，各退出 0，均为 0 fatal、0 errors、50 warnings，归档 349 个生成文件。目标工程副本分批修正 MCU/OS/CAN/EcuM/BswM/RTE 配置，原生错误从 25 降到 1，原有 Rx/Tx 路径对比及离线复验通过。剩余 `Tresos79001` 在逐模块模式下定位为 76 条同因 `MCU01803/35016`，EB 未加载 `ARM/S32K14X` 资源。替换参考 MCU 模块及单独将 DPA 编译器切换为 IAR 的对照仍失败。原工程输入哈希已核对，目标显式生成待零错误门。**下一主任务**是对照已通过参考工程的 EB 实际调用、插件和资源路径，修复目标资源选择，再重跑校验与生成。P31 暂停，P25 人工演示和外部反馈待办。[详细证据](davinci-mapping-bridge.md#2026-12-03-原生校验和生成)
+
+CFG 原生状态回读远端验收（2026-12-03）：实现 `4e34b718d0f6c4c585546a6499d5f87f1e45daee` 支持实际 `WARNING` 与 `FATAL_ERROR` XML，兼容已有契约。本地真实报告复验、16 项专项、全量 593 项（591 通过、2 项环境跳过）、Ruff 和 diff check 通过。[core-ci run `47031316700`](https://github.com/dandanhuang1214-ops/Autosar_automotive/actions/runs/47031316700) head 一致、completed/success，七 job 均成功。runtime-currency `143996580772`，core-contracts Windows `143996580467` / Ubuntu `143996580934`，controlled-rejections Windows `144001116680` / Ubuntu `144001116689`，runtime-evidence Windows `144001116708` / Ubuntu `144001116749`。本条为证据回填，商业工具结果来自本机。
+
+DaVinci 同源映射变更（2026-12-02，本机验收）：以具备两条显式 S/R 映射的工程为基线，在候选副本只移除一条 Rx 映射。DVImEx 2.8.4 两侧导出退出 0，Workbench 识别一条路径移除，保留 Tx 路径。CFG 5.18.37 SP1 两侧 `--validate` 退出 1，均有 25 个错误、59 个警告。原生 XML 逐条核对确认目标 `COM02325` 警告转为改进项，同一数据元素新增 `RTE53002` 警告。两侧各 16 个 ECUC 来源文件匹配相应项目快照。项目静态通信通过，严格验收影响报告将 `COMMUNICATION` 标记为需重跑。原生摘要、追踪、差异、项目包与影响报告均离线复验通过，15 项相关回归通过。本轮复用既有实现，证据记录提交无新实现 CI。同包、同 MCU 的厂商参考工程试跑退出 1（507 个错误，其中 474 项为 `RTE01008`），原生摘要复验通过。后续零错误门的实测见 2026-12-03 条。[详细证据](davinci-mapping-bridge.md#2026-12-02-同源-rx-映射变更)
 
 固定链路来源预检远端验收（2026-11-30）：新增可离线运行的 `--preflight-only`，支持同题集逐题绑定不同报告的 SHA-256 和字段指针，保留旧题集的共享报告 SHA 与图谱片段 ID 核对。新固定题与旧留出 v2 预检通过，原留出 v1 缺失片段继续在服务访问前拒绝。实现 `ebf6d7c6776e33a18522f763b27e8791db38aefd` 对应 [run `46332340836`](https://github.com/dandanhuang1214-ops/Autosar_automotive/actions/runs/46332340836)，head 一致、七 job 全通过。补齐原有服务前拒绝回归后的提交 `ff83b29f79a73b1a138a1eb60c1118d9b7334849` 对应 [run `46332420671`](https://github.com/dandanhuang1214-ops/Autosar_automotive/actions/runs/46332420671)，head 一致，completed/success。七个实际 job 均成功：runtime-currency `141565039965`，core-contracts Windows `141565040234` / Ubuntu `141565040239`，controlled-rejections Windows `141568263431` / Ubuntu `141568263363`，runtime-evidence Windows `141568263382` / Ubuntu `141568263383`。本机全量 592 项（590 通过、2 项环境条件跳过），Ruff、JSON 检查与 diff check 通过。默认沙箱全量中的回环监听错误在授权后复跑通过。本条为文档回填。
 

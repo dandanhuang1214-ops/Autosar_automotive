@@ -11,6 +11,8 @@ workbench audit-signal-mappings --source exported-ecu-project.arxml \
 
 CFG 原生 XML 报告现在可由 `inspect-cfg-validation` 读取，核对声明计数与实际条目，输出按 ID/来源聚合的严重度、各 generator 状态与输入 SHA-256。`verify-cfg-validation` 重新读取源文件并验证摘要；报告依赖本地源文件，不是可脱离商业输入迁移的证据胶囊。XML 不含工具版本时，版本须由实际执行记录单独提供。
 
+CFG 5.18.37 SP1 的原生 XML 也会报告 `WARNING` 和 `FATAL_ERROR`。Workbench 保留原生状态。零 fatal、零 error 的 `WARNING` 摘要为 `passed`，警告及数量仍在报告中。若原生状态为 `ERROR` 或 `FATAL_ERROR`，摘要为 `attention-required`。是否执行了显式生成由运行命令、退出码和产物共同证明。
+
 ```sh
 workbench inspect-cfg-validation validation.xml --output cfg-summary.json
 workbench verify-cfg-validation cfg-summary.json
@@ -121,3 +123,17 @@ PYTHONPATH=src:. .venv/bin/python scripts/run_cross_tool_semantic_snapshot_scena
 另外试跑了同一 BSW Package、同一 MCU 的厂商参考工程。副本只调整了 DPA 的 SIP 路径，参考工程选用的编译器与目标工程不同。CFG 退出 1，原生 XML 报告 0 fatal、507 errors、88 warnings，其中 474 项为 `RTE01008`；Workbench 摘要复验通过。参考工程未达到零错误门，结果保存在 `reference-cfg.xml` 和 `reference-cfg-summary.json`。
 
 下一门是取得匹配 BSW Package 下零 fatal、零 error 的最小原生基线。以映射基线的 25 个错误为起点，先核对 MCU/OS 必填配置与 CAN 时钟、位时序的目标依据，再处理 EcuM 引用和 RTE runnable-to-task 映射并分批重跑。原生校验通过后执行显式生成并归档日志及产物。
+
+## 2026-12-03 原生校验和生成
+
+在同一 BSW Package 和 S32K148 下找到有历史零错误记录的启动工程，DPA 选用 IAR。以仅包含工程配置和 DPA 的新副本复跑 CFG 5.18.37 SP1。在独立英文路径先执行 `--validate` 再执行 `--generate`，两步均退出 0，原生报告均为 0 fatal、0 errors、50 warnings，22 个 generator 状态为 `SUCCESSFUL`。本机归档 349 个生成文件，其中 109 个 C 文件、215 个头文件。该参考工程的编译、CAN 和物理 ECU 验收待完成。
+
+旧版 Workbench 会拒读实测 `WARNING`，也会拒读历史 `FATAL_ERROR`。修复后的 CLI 分别返回 `passed` 和 `attention-required`，两个报告和本轮原生结果均可离线重放，既有摘要契约保持兼容。
+
+目标工程副本沿用参考工程的同 MCU 时钟、单核 OS 和 CAN0 配置依据，并按目标工程的引用路径、事件身份和周期配置。CFG 原生验证从 25 个错误降至 1 个。通过对照试验，确认两项 OS 栈名取决于任务是否绑定事件，并补齐 BswM internal behavior 的定时事件和 RTE 调度绑定。最终副本的 76 个警告待审查。一条 Rx 和一条 Tx 映射在原始与候选配置中的离线追踪相同，两侧 Developer、System 输入和原工程哈希均已核对。
+
+Arm 副本剩余错误为 `Tresos79001`，EB tresos 校验子进程退出 1。在英文路径替换整个参考 MCU 模块并重接引用后，该错误仍然存在，并新增 `Cfg95350`（EcuC 初始化函数未接入）。随后仅关闭诊断副本的 tresos 批量模式，取得 76 条 `MCU01803`。这些条目均指向同一个原因，当前安装无法为目标 `ARM` 和衍生型号 `S32K14X` 加载资源文件（`35016`）。
+
+在新副本中仅将 DPA 编译器选为 IAR，批量校验仍退出 1，逐模块仍报相同的 76 条 `ARM/S32K14X` 资源错误。参考工程的生成门已通过。目标工程的显式生成仍待零错误门。下一步在 1 错误候选副本中核对 tresos 实际获得的目标、MCU 插件与资源路径，并与已通过的同包参考工程对照。
+
+本机原生 XML、执行命令、输入与生成文件哈希在 `output/workbench-cfg-baseline-20261203/`。`reference-receipt.json` 记录参考工程的生成结果，`receipt.json` 记录目标工程各阶段的原生错误差异。
