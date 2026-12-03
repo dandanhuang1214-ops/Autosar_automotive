@@ -44,6 +44,27 @@ class CfgValidationTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "counts disagree"):
                 inspect_cfg_report(source, Path(directory) / "summary.json")
 
+    def test_native_warning_and_fatal_generation_states(self) -> None:
+        for state, generator_state, expected in (
+            ("WARNING", "SUCCESSFUL", "passed"),
+            ("FATAL_ERROR", "FAILED", "attention-required"),
+        ):
+            with self.subTest(state=state), TemporaryDirectory() as directory:
+                source = Path(directory) / "validation.xml"
+                report = Path(directory) / "summary.json"
+                xml = XML.replace('errors="1"', 'errors="0"')
+                xml = xml.replace(
+                    '      <ValidationResult severity="Error"><Description>missing</Description></ValidationResult>\n',
+                    "",
+                )
+                xml = xml.replace('result="ERROR"', f'result="{state}"')
+                source.write_text(xml.replace("FAILED", generator_state), encoding="utf-8")
+                result = inspect_cfg_report(source, report)
+                self.assertEqual(result["status"], expected)
+                self.assertEqual(result["generation"]["state"], state)
+                self.assertEqual(result["validation_counts"]["warnings"], 1)
+                self.assertEqual(verify_cfg_report(report)["status"], "passed")
+
     def test_dtd_rejected(self) -> None:
         with TemporaryDirectory() as directory:
             source = Path(directory) / "validation.xml"

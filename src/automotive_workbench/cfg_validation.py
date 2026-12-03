@@ -66,9 +66,11 @@ def summarize_cfg_report(source: Path) -> dict[str, object]:
             if state not in {"FAILED", "SUCCESSFUL", "NONE"}:
                 raise ValueError(f"Unsupported CFG generator state: {state}")
             generators.append({"name": row.findtext("Name"), "state": state})
-    if generation_state not in {"ERROR", "SUCCESSFUL", "not-reported"}:
+    failed_generation_states = {"ERROR", "FATAL_ERROR"}
+    if generation_state not in failed_generation_states | {"SUCCESSFUL", "WARNING", "not-reported"}:
         raise ValueError(f"Unsupported CFG generation state: {generation_state}")
-    status = "attention-required" if declared["fatalerrors"] or declared["errors"] or generation_state == "ERROR" else "passed"
+    has_errors = declared["fatalerrors"] or declared["errors"] or generation_state in failed_generation_states
+    status = "attention-required" if has_errors else "passed"
     return {"contract_version": "cfg-validation-summary-0.1", "status": status,
             "source": {"path": str(source.resolve()), "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)},
             "validation_counts": declared, "finding_groups": groups,
