@@ -11,12 +11,26 @@ workbench audit-signal-mappings --source exported-ecu-project.arxml \
 
 CFG 原生 XML 报告现在可由 `inspect-cfg-validation` 读取，核对声明计数与实际条目，输出按 ID/来源聚合的严重度、各 generator 状态与输入 SHA-256。`verify-cfg-validation` 重新读取源文件并验证摘要；报告依赖本地源文件，不是可脱离商业输入迁移的证据胶囊。XML 不含工具版本时，版本须由实际执行记录单独提供。
 
-CFG 5.18.37 SP1 的原生 XML 也会报告 `WARNING` 和 `FATAL_ERROR`。Workbench 保留原生状态。零 fatal、零 error 的 `WARNING` 摘要为 `passed`，警告及数量仍在报告中。若原生状态为 `ERROR` 或 `FATAL_ERROR`，摘要为 `attention-required`。是否执行了显式生成由运行命令、退出码和产物共同证明。
+CFG 5.18.37 SP1 的原生 XML 也会报告 `WARNING` 和 `FATAL_ERROR`。Workbench 保留原生状态。零 fatal、零 error 的 `WARNING` 摘要为 `passed`，警告及数量仍在报告中。若原生状态为 `ERROR` 或 `FATAL_ERROR`，或任一 generator 为 `FAILED`，摘要为 `attention-required`。是否执行了显式生成由运行命令、退出码和产物共同证明。
 
 ```sh
 workbench inspect-cfg-validation validation.xml --output cfg-summary.json
 workbench verify-cfg-validation cfg-summary.json
 ```
+
+### 从原生结果定位到工程文件
+
+```sh
+workbench locate-cfg-findings --project snapshot/demo.dpa --report validation.xml \
+  --log validation.log --output validation-findings.json
+workbench verify-cfg-findings validation-findings.json
+```
+
+`cfg-finding-locations-0.1` 支持日志中按 `--project <DPA> --validate --reportFile <XML> --logfile <LOG>` 顺序记录的命令，也支持同位置的 `--generate`。用运行时的文件路径复验，WSL 下会将 `/mnt/d/…` 转换成 Windows 路径核对。版本、包 ID、执行操作和路径必须与输入相符。输出写在工程目录外。原生结果需处理时定位命令退出 2，输入不匹配退出 1。复验命令退出 0 表示报告可以重建，原生结论另见 `cfg_status`。
+
+- `findings` 和 `warnings` 分列错误（含 fatal）和警告。用类型、完整对象路径和定义引用匹配选中的 ECUC 模块、容器和唯一的零号参数或引用。每条记录为 `located`、`partial` 或 `unresolved`。缺失、重复或证据不足时保留空来源。
+- `project_identity` 保存 DPA 声明，`mcal.resources` 和 `mcal.peripheral_clocks` 保留实际选中的资源参数和外设时钟容器，含条件标记和来源。按 `setting` 分组核对时钟数量。实物封装、加载的插件和原生执行时的输入内容仍需独立证据。
+- 复验重新读取日志、原生报告、DPA 与拆分文件并核对完整结果。原生工具使用相同路径多次运行时，应另外保存运行前哈希、退出码及每次的原始产物。
 
 统一能力评估入口消费四份已经产生的报告，并在组合前各自复验原始输入或快照。输出保留每层结论与报告 SHA-256；CAN 总线层固定 `unassessed`，直到另有实际运行证据接入。它不会因为 Developer 映射闭合或 ECUC 路径存在就推断 CFG 可生成。
 
@@ -34,6 +48,10 @@ workbench verify-davinci-workflow workflow-assessment.json
 | ECUC 工程审查 | 应用、任务及结构发现 | 102 项发现，attention-required |
 | CFG 原生校验 | 严重度计数与 generation 状态 | 25 errors，generation ERROR |
 | CAN 总线/ECU | 实际收发和运行效果 | unassessed |
+
+### 跨工具变更
+
+`cross-tool-trace-0.2` 记录 DPA 声明、ECUC 来源哈希、通信状态和所有候选路径。即使只有一个候选能走到 CanIf，存在多个 ComSignal 时仍标记歧义。`cross-tool-impact-0.2` 拒绝比较不同的工具版本、衍生型号、编译器、目标类型或 SIP ID 声明。相同或缺失的声明无法证明两个安装包字节一致。两侧没有可见变化但任一侧未完整解析时，结果为 `attention-required`。0.1 旧报告仍可按原契约重放，跨版本比较需先重建两侧。
 
 跨工具追踪使用 Developer 已核对的 SystemSignal 映射、System ARXML 的 `I-SIGNAL` 与 `I-SIGNAL-TO-I-PDU-MAPPING`、ECUC `ComSystemTemplateSystemSignalRef` 的完整引用，再接现有 COM/PduR/CanIf 路径。候选必须唯一且方向一致才标记 `resolved`；缺引用、多候选、方向冲突和 ECUC 局部路径分别保留原因。它不会按短名或字串相似度配对。两版追踪按端口与数据元素身份比较，报告 SystemSignal、COM、路由和 CanIf 的实际字段变化；追踪与比较都可从原输入重算复验。
 

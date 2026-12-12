@@ -47,6 +47,7 @@ class CfgValidationTests(unittest.TestCase):
     def test_native_warning_and_fatal_generation_states(self) -> None:
         for state, generator_state, expected in (
             ("WARNING", "SUCCESSFUL", "passed"),
+            ("WARNING", "FAILED", "attention-required"),
             ("FATAL_ERROR", "FAILED", "attention-required"),
         ):
             with self.subTest(state=state), TemporaryDirectory() as directory:

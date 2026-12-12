@@ -156,7 +156,7 @@ def summarize_acceptance(impact_path: Path, bindings_path: Path, project_path: P
         affected.append({"port": key[0], "data_element": key[1],
                          "change_fields": change["fields"], "acceptance": checks})
     result: dict[str, Any] = {"contract_version": "cross-tool-acceptance-impact-0.3" if strict_semantics else "cross-tool-acceptance-impact-0.2" if strict_source else VERSION,
-            "status": "attention-required" if unbound or (semantic_consistency is not None and any(
+            "status": "attention-required" if unbound or impact["status"] == "attention-required" or (semantic_consistency is not None and any(
                 side["status"] != "resolved-in-scope" for side in semantic_consistency.values())) else "rerun-required" if affected else "unchanged",
             "inputs": {"impact": {"path": str(impact_path.resolve()), "sha256": impact_sha},
                        "bindings": {"path": str(bindings_path.resolve()), "sha256": bindings_sha},

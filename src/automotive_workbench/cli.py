@@ -8,6 +8,7 @@ from pathlib import Path
 
 from automotive_workbench.ecuc_project import run_inspection, verify_inspection
 from automotive_workbench.davinci_mapping import audit_mappings, verify_mapping_audit
+from automotive_workbench.cfg_findings import locate_findings, verify_findings
 from automotive_workbench.cfg_validation import inspect_cfg_report, verify_cfg_report
 from automotive_workbench.davinci_workflow import assess_workflow, verify_workflow
 from automotive_workbench.cross_tool_trace import trace_cross_tool, verify_trace, compare_traces, verify_impact as verify_cross_tool_impact
@@ -86,6 +87,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="workbench")
     commands = parser.add_subparsers(dest="command", required=True)
 
+    locate = commands.add_parser("locate-cfg-findings", help="Locate native CFG errors and warnings in the selected ECUC files")
+    for option in ("project", "report", "log", "output"):
+        locate.add_argument(f"--{option}", type=Path, required=True)
+    commands.add_parser("verify-cfg-findings", help="Replay CFG finding locations").add_argument("report", type=Path)
     cfg_report = commands.add_parser("inspect-cfg-validation", help="Summarize a DaVinci CFG XML validation report")
     cfg_report.add_argument("source", type=Path)
     cfg_report.add_argument("--output", type=Path, required=True)
@@ -1281,6 +1286,10 @@ def main() -> int:
             result = assess_workflow(args.mapping, args.cfg, args.communication, args.review, args.output)
         elif args.command == "verify-davinci-workflow":
             result = verify_workflow(args.report)
+        elif args.command == "locate-cfg-findings":
+            result = locate_findings(args.project, args.report, args.log, args.output)
+        elif args.command == "verify-cfg-findings":
+            result = verify_findings(args.report)
         elif args.command == "inspect-cfg-validation":
             result = inspect_cfg_report(args.source, args.output)
         elif args.command == "verify-cfg-validation":

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import json
 from tempfile import TemporaryDirectory
 import shutil
 import unittest
@@ -81,3 +82,70 @@ class CrossToolTraceTests(unittest.TestCase):
             fixture(base, ROOT / "tests/fixtures/ecuc-communication", direction="Rx")
             result = trace_cross_tool(base / "mapping.json", base / "system.arxml", base / "demo.dpa", base / "trace.json")
             self.assertEqual(result["links"][0]["status"], "direction-conflict")
+
+    def test_source_drift_outside_displayed_links_requires_new_trace(self) -> None:
+        with TemporaryDirectory() as directory:
+            base = Path(directory) / "project"
+            project = fixture(base, ROOT / "tests/fixtures/ecuc-communication")
+            report = base / "trace.json"
+            trace_cross_tool(base / "mapping.json", base / "system.arxml", project, report)
+            modules = base / "modules.arxml"
+            modules.write_bytes(modules.read_bytes() + b"\n")
+            with self.assertRaisesRegex(ValueError, "does not match"):
+                verify_trace(report)
+
+    def test_parallel_routes_remain_ambiguous_and_candidate_changes_are_visible(self) -> None:
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            traces = []
+            for name in ("RouteB", "RouteC"):
+                base = root / name
+                project = fixture(base, ROOT / "tests/fixtures/ecuc-communication")
+                modules = base / "modules.arxml"
+                data = modules.read_bytes().replace(b"ComIPduSignalGroupRef", b"ComIPduSignalRef")
+                data = data.replace(b"/Demo/Com/GroupB<", b"/Demo/Com/ValueA<")
+                modules.write_bytes(data.replace(b"RouteB", name.encode()))
+                traces.append(base / "trace.json")
+                result = trace_cross_tool(base / "mapping.json", base / "system.arxml", project, traces[-1])
+                row = result["links"][0]
+                self.assertEqual(row["status"], "ambiguous")
+                self.assertIsNone(row["com_ipdu"])
+                self.assertEqual({p["direction"] for p in row["candidate_paths"]}, {"tx", "rx"})
+                self.assertTrue(all(p["i_pdu_mappings"] == ["/PDU/Packet/Ready"] for p in row["candidate_paths"]))
+            impact = compare_traces(*traces, root / "impact.json")
+            self.assertEqual(impact["changes"][0]["fields"], ["candidate_paths"])
+            self.assertEqual(verify_impact(root / "impact.json")["status"], "passed")
+
+    def test_different_sips_are_not_a_same_project_mapping_comparison(self) -> None:
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            traces = []
+            for sip in ("A", "B"):
+                base = root / sip
+                project = fixture(base, ROOT / "tests/fixtures/ecuc-communication")
+                env = f"<Environment><SipIds><SipId>{sip}</SipId></SipIds></Environment>"
+                project.write_bytes(project.read_bytes().replace(b"<EcucSplitter>", env.encode() + b"<EcucSplitter>"))
+                traces.append(base / "trace.json")
+                trace_cross_tool(base / "mapping.json", base / "system.arxml", project, traces[-1])
+            with self.assertRaisesRegex(ValueError, "sip_ids"):
+                compare_traces(*traces, root / "impact.json")
+
+    def test_empty_mapping_and_legacy_replay(self) -> None:
+        with TemporaryDirectory() as directory:
+            base = Path(directory) / "project"
+            project = fixture(base, ROOT / "tests/fixtures/ecuc-communication")
+            mapping = base / "mapping.json"
+            audit_mappings([base / "system.arxml"], mapping)
+            trace = base / "trace.json"
+            result = trace_cross_tool(mapping, base / "system.arxml", project, trace)
+            impact = base / "impact.json"
+            self.assertEqual(compare_traces(trace, trace, impact)["status"], "attention-required")
+            for key in ("communication", "ecuc_sources", "project_identity"):
+                del result[key]
+            result["contract_version"] = "cross-tool-trace-0.1"
+            legacy = base / "legacy.json"
+            legacy.write_text(json.dumps(result), encoding="utf-8")
+            self.assertEqual(verify_trace(legacy)["status"], "passed")
+            self.assertEqual(compare_traces(legacy, legacy, impact)["status"], "unchanged")
+            with self.assertRaisesRegex(ValueError, "same contract"):
+                compare_traces(legacy, trace, impact)

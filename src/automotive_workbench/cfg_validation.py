@@ -16,7 +16,8 @@ SEVERITIES = {"FatalError": "fatalerrors", "Error": "errors", "Warning": "warnin
 
 
 def _parse(source: Path) -> tuple[ET.Element, bytes]:
-    data = source.read_bytes()
+    with source.open("rb") as stream:
+        data = stream.read(LIMIT + 1)
     if len(data) > LIMIT:
         raise ValueError("CFG report exceeds 64 MiB")
     content = data.decode("utf-8-sig")
@@ -32,10 +33,15 @@ def _parse(source: Path) -> tuple[ET.Element, bytes]:
 
 
 def summarize_cfg_report(source: Path) -> dict[str, object]:
+    return read_cfg_report(source)[0]
+
+
+def read_cfg_report(source: Path) -> tuple[dict[str, object], ET.Element]:
     root, data = _parse(source)
-    validation = root.find("ValidationResults")
-    if validation is None:
-        raise ValueError("CFG report has no ValidationResults")
+    sections = root.findall("ValidationResults")
+    if len(sections) != 1:
+        raise ValueError("CFG report requires exactly one ValidationResults section")
+    validation = sections[0]
     declared: dict[str, int] = {}
     for key in SEVERITIES.values():
         value = validation.get(key)
@@ -57,6 +63,8 @@ def summarize_cfg_report(source: Path) -> dict[str, object]:
                        "message": group.get("message"), "counts": dict(sorted(counts.items()))})
     if any(actual[key] != declared[key] for key in SEVERITIES.values()):
         raise ValueError("CFG declared validation counts disagree with rows")
+    if len(root.findall("GenerationProcessResult")) > 1:
+        raise ValueError("Duplicate CFG GenerationProcessResult")
     generation = root.find("GenerationProcessResult")
     generation_state = generation.get("result") if generation is not None else "not-reported"
     generators: list[dict[str, str | None]] = []
@@ -69,12 +77,16 @@ def summarize_cfg_report(source: Path) -> dict[str, object]:
     failed_generation_states = {"ERROR", "FATAL_ERROR"}
     if generation_state not in failed_generation_states | {"SUCCESSFUL", "WARNING", "not-reported"}:
         raise ValueError(f"Unsupported CFG generation state: {generation_state}")
-    has_errors = declared["fatalerrors"] or declared["errors"] or generation_state in failed_generation_states
+    has_errors = (
+        declared["fatalerrors"] or declared["errors"]
+        or generation_state in failed_generation_states
+        or any(row["state"] == "FAILED" for row in generators)
+    )
     status = "attention-required" if has_errors else "passed"
     return {"contract_version": "cfg-validation-summary-0.1", "status": status,
             "source": {"path": str(source.resolve()), "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)},
             "validation_counts": declared, "finding_groups": groups,
-            "generation": {"state": generation_state, "generators": generators}}
+            "generation": {"state": generation_state, "generators": generators}}, root
 
 
 def inspect_cfg_report(source: Path, output: Path) -> dict[str, object]:
