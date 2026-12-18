@@ -16,7 +16,13 @@
 
 编号约定：`P` 表示平台功能，`R` 表示运行时实验底座，`E` 表示环境与基础设施，`L` 表示学习材料。
 
-## 当前总览（2026-12-03）
+## 当前总览（2026-12-18）
+
+**TC397 Tasking 主线，部分完成。** 用户指定 Tasking 工程，暂停 S32K。Workbench 已支持原生 CFG 错误和警告定位、跨工具候选路径比较与 ECUC 输入复验。Tasking 隔离副本的原生校验结果为 139 errors、25 warnings。110 条错误完整定位、6 条部分定位、23 条缺少唯一来源。首次导出无可消费的显式 S/R 映射，静态通信为 `no-paths`。Developer 源工程与 FlatExtract 各有 9 条映射，对应 9 个未解析的 SystemSignal 和原生 RTE54002。两帧 DBC 独立 virtual 交换通过，反向负例在预检拒绝。30 项专项通过，原工程 68 份输入哈希一致。完整更新调用因会话重启中断，未取得启动或完成记录。下一步用隔离副本执行 DBC 完整更新并复核 9 条映射。其他工程的通过记录不计入本工程。详见 [TC397 验收记录](tc397-tasking.md)。P31 暂停，P25 人工演示和外部反馈待办。
+
+实现 `8f18a76d1b9f44b5ca9c7bb8895f5b9900d2566f` 的 [core-ci run 49000691622](https://github.com/dandanhuang1214-ops/Autosar_automotive/actions/runs/49000691622) 已核对 head 一致、completed/success。七个 job 均 success，runtime-currency `150716469502`，core-contracts Windows `150716469737` / Ubuntu `150716469845`，controlled-rejections Windows `150719965802` / Ubuntu `150719965852`，runtime-evidence Windows `150719965947` / Ubuntu `150719965931`。本机全量日志记录 607 项、2 项跳过、无失败。远端结论仅覆盖平台实现，商业工具实测保留在本机。此处为文档回填。
+
+### 此前的工程记录（以下任务顺序以当前总览为准）
 
 DaVinci 原生校验与生成（2026-12-03）：同包同 MCU 的 IAR 参考工程在英文路径隔离副本上使用 CFG 5.18.37 SP1 执行 `--validate` 和 `--generate`，各退出 0，均为 0 fatal、0 errors、50 warnings，归档 349 个生成文件。目标工程副本分批修正 MCU/OS/CAN/EcuM/BswM/RTE 配置，原生错误从 25 降到 1，原有 Rx/Tx 路径对比及离线复验通过。剩余 `Tresos79001` 在逐模块模式下定位为 76 条同因 `MCU01803/35016`，EB 未加载 `ARM/S32K14X` 资源。替换参考 MCU 模块及单独将 DPA 编译器切换为 IAR 的对照仍失败。原工程输入哈希已核对，目标显式生成待零错误门。**下一主任务**是对照已通过参考工程的 EB 实际调用、插件和资源路径，修复目标资源选择，再重跑校验与生成。P31 暂停，P25 人工演示和外部反馈待办。[详细证据](davinci-mapping-bridge.md#2026-12-03-原生校验和生成)
 

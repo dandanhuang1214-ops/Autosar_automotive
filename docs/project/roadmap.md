@@ -1,6 +1,6 @@
 # Automotive Workbench 长期升级路线 v3
 
-更新：2026-12-03。本文是当前升级顺序；[进度账本](progress-log.md)是实际状态源。[v2 历史路线](roadmap-v2-history.md)仅保留决策背景，不再作为下一步指令。
+更新：2026-12-18。本文是当前升级顺序；[进度账本](progress-log.md)是实际状态源。[v2 历史路线](roadmap-v2-history.md)仅保留决策背景，不再作为下一步指令。
 
 ## 长期产品目标
 
@@ -64,7 +64,7 @@ P22 商业工具许可或公开导出不可用时，完成公开 ARXML 导入和
 
 **公开样例的只读回读门已通过。** 车窗、scale-failure、ThermalControl 的 `project-acceptance-0.3` 报告已在本机通过实际 HTTP MCP 回读，报告 SHA 和记录的项目状态一致，ECUC 0.6 也复验通过。网页在 MCP 停服时报告错误，重启后恢复同一报告的事实。回读实现 `e7dee20` 的 [run `45196029292`](https://github.com/dandanhuang1214-ops/Autosar_automotive/actions/runs/45196029292) 与来源预检最终提交 `ff83b29` 的 [run `46332420671`](https://github.com/dandanhuang1214-ops/Autosar_automotive/actions/runs/46332420671) 均为七 job 成功。真实本机 Qwen 的[两道固定开发题](../research/workbench-fixed-explanation-review-20261130.md)已完成逐句来源核对，保留说明范围问题，独立人工审阅与新留出质量门待完成。
 
-**DaVinci 同源跨层变更和参考工程生成已在本机验证。** 2026-12-02 已用原生 Developer/CFG 和 Workbench 追踪验证单条 Rx 映射变更。2026-12-03 同包同 MCU 参考工程的原生校验与显式生成均零错误，目标工程副本从 25 个错误降至 1 个，原有两条映射通过复验。**下一主任务是定位目标工程的 EB tresos MCU 资源选择**。逐模块日志显示 `35016`（`ARM/S32K14X` 资源加载失败），只改 DPA 的编译器选择仍产生同一错误。先对照已通过参考工程的实际 EB 调用、插件和资源路径，目标原生校验零错误后再执行显式生成。P31 暂停，P25 人工演示和外部反馈待办。[原生证据](davinci-mapping-bridge.md#2026-12-03-原生校验和生成)
+**当前唯一主工程为 TC397 Tasking。** 按用户选择暂停 S32K。以 CFG 5.22.45 SP3、TC397X_StepB、Tasking 和原工程声明的 SIP 为基线。DBC 双向 virtual 已通过。优先核对 DBC 单输入完整更新能否恢复 9 条 S/R 映射的 SystemSignal 引用，再追踪 Com、PduR 和 CanIf。每次在隔离副本上核对原生错误、警告和受影响路径，补齐 MCAL、OS/RTE 和网络配置的实际依据。原生校验零错误后再显式生成，编译、总线和实物另验。不同编译器或 SIP 的工程各自记录。P31 暂停，P25 人工演示和外部反馈待办。见 [TC397 验收记录](tc397-tasking.md)。
 
 2026-11-23 本机 Claude Code 模型路由支持：VS Code 扩展使用的 Haiku→Qwen、Sonnet→DeepSeek、Opus→Ministral 已按用户指定配置并重启代理；16K context 后 Qwen 在扩展自带客户端的新短会话完成真实只读目录工具调用，并以受限 Bash 命令访问已知官方网址取得 HTTP 200。Opus→Ministral 工具调用已通，但一题误读工具结果；Qwen 内置网页搜索/抓取仍没有可核对结果，不能标搜索验收。细节见[本机核查](../research/claude-code-local-routing-20261123.md)。此项不改变当前 AI 平台 Agent 的来源 ID、本地动作可靠性、新留出及逐句审阅主门，也不改变 Workbench P31、P25 状态。
 
